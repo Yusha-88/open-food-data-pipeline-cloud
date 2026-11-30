@@ -6,6 +6,7 @@ from tqdm import tqdm
 import sys 
 from google.oauth2 import service_account
 import logging
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -144,20 +145,26 @@ def main():
     # num_rows_to_extract = 100
     # check_headers(relevant_cols, url)
 
-    # Command-line argument to use locally downloaded file or link from Open Food Facts
-    if sys.argv[1] == 'local-csv':
+    # Command-line argument to use locally downloaded file or link from Open Food Facts. Download the file before using this function. 
+    if len(sys.argv) < 2:
+        logging.critical("Please use either 'local-file' or 'download-file' command-line arguments. Eg, 'python pipeline.py local-file'.")
+        sys.exit()
+    elif sys.argv[1] == 'local-file':
         csv_file = 'en.openfoodfacts.org.products.csv.gz'
-    else:
-        csv_file = url 
-
+    elif sys.argv[1] == 'download-file':
+        csv_file = url
+        
     if check_url_response(url):
         logging.info("URL okay. Downloading CSV...")
     else:
         logging.critical("Open Food Facts URL not responding. Shutting down pipeline.")
         sys.exit()   
-
-    open_food_df = extract_transform_csv(csv_file, relevant_cols)
-    logging.info("Finished extract and transform")
+    try:
+        open_food_df = extract_transform_csv(csv_file, relevant_cols)
+        logging.info("Finished extract and transform")
+    except FileNotFoundError:
+        logging.critical('File not found. Download file locally first.')
+        sys.exit()
 
     load_df_to_database(open_food_df, numeric_cols)
     logging.info("Finished")
