@@ -1,7 +1,9 @@
 # open-food-data-pipeline
-A simple ETL pipeline that ingests an Open Food Data CSV into BigQuery. Uses Python, Docker, and GCP.
+A simple ETL pipeline that ingests an Open Food Data CSV into BigQuery. Uses Python, Pytest, and GCP.
 
 ### Change log:
+
+30/11/2026 - Added command-line argument code to use either local csv or from Open Food's link.
 
 26/11/2026 - Added unit tests via pytest. 
 

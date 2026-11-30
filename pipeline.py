@@ -142,7 +142,13 @@ def load_df_to_database(Dataframe, numeric_cols):
 
 def main():
     # num_rows_to_extract = 100
-    # check_headers(relevant_cols, url) 
+    # check_headers(relevant_cols, url)
+
+    # Command-line argument to use locally downloaded file or link from Open Food Facts
+    if sys.argv[1] == 'local-csv':
+        csv_file = 'en.openfoodfacts.org.products.csv.gz'
+    else:
+        csv_file = url 
 
     if check_url_response(url):
         logging.info("URL okay. Downloading CSV...")
@@ -150,7 +156,7 @@ def main():
         logging.critical("Open Food Facts URL not responding. Shutting down pipeline.")
         sys.exit()   
 
-    open_food_df = extract_transform_csv(local_csv, relevant_cols)
+    open_food_df = extract_transform_csv(csv_file, relevant_cols)
     logging.info("Finished extract and transform")
 
     load_df_to_database(open_food_df, numeric_cols)

@@ -8,7 +8,7 @@ def test_check_url_response():
     assert pipeline.check_url_response("https://www.google.com/%") == False
 
 def test_extract_and_transform_csv():
-    url = pipeline.url
+    url = 'en.openfoodfacts.org.products.csv.gz'
     no_rows_to_extract = 100
     relevant_cols = pipeline.relevant_cols
     df_iter = pipeline.extract_transform_csv(url, relevant_cols, no_rows_to_extract)
