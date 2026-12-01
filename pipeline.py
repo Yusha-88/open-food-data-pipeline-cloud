@@ -71,7 +71,7 @@ numeric_cols = [
     "added-salt_100g"
 ]
 
-# Ensure download url is working
+# Ensure download url is working.
 def check_url_response(url):
     logging.info("Checking URL...")
     http = urllib3.PoolManager()
@@ -167,6 +167,7 @@ def main():
         sys.exit()
 
     load_df_to_database(open_food_df, numeric_cols)
+    # TODO: Possible add SQL statement to get final rount in GBQ.
     logging.info("Finished")
 
 if __name__ == "__main__":
