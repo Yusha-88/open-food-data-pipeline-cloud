@@ -158,18 +158,25 @@ def query_all_rows(project_id, credentials):
 
     return total_rows_gbq
 
-def drop_staging_table(project_id, credentials):
+def count_null_rows(project_id, credentials):
     client = bigquery.Client(project_id, credentials)
 
     QUERY = (
-        'DROP TABLE`open-food-bgq.open_food.open_food_staging_table` '
+        'SELECT COUNT(*)'
+        'FROM `open-food-bgq.open_food.open_food_staging_table`'
+        'WHERE product_name IS NULL AND nutriscore_grade IS NULL;'
     )
+
     query_job = client.query(QUERY)
+    rows = query_job.result()
 
+    for row in rows:
+        total_null_rows_gbq = row[0]
 
+    return total_null_rows_gbq
 
 def main():
-    # num_rows_to_extract = 100
+    # num_rows_to_extract = 1000000
     # check_headers(relevant_cols, url)
 
     # Command-line argument to use locally downloaded file or link from Open Food Facts. Download the file before using this function. 
@@ -202,6 +209,12 @@ def main():
     # Get row count from staging table in BigQuery.
     total_rows_gbq = query_all_rows(PROJECT_ID, credentials)
     logging.info(f'Total rows in BigQuery {total_rows_gbq:,}')
+
+    # Return all null rows
+    total_null_rows_gbq = count_null_rows(PROJECT_ID, credentials)
+    logging.info(f'Total null rows in BigQuery {total_null_rows_gbq:,}')
+
+    #TODO: User selected option to create staging table
 
     logging.info("Finished")
 
