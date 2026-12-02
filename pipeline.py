@@ -7,6 +7,8 @@ import sys
 from google.oauth2 import service_account
 import logging
 from pathlib import Path
+from google.cloud import bigquery
+import json
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -139,7 +141,32 @@ def load_df_to_database(Dataframe, numeric_cols):
             progress_bar=True, 
             if_exists='append'
             )  
-    logging.info(f"load_df finished. Number of rows uploaded: {total_rows}")
+    logging.info(f"load_df finished. Number of rows uploaded: {total_rows:,}")
+
+def query_all_rows(project_id, credentials):
+    client = bigquery.Client(project_id, credentials)
+
+    QUERY = (
+        'SELECT COUNT(*)'
+        'FROM `open-food-bgq.open_food.open_food_staging_table`;'
+    )
+    query_job = client.query(QUERY)
+    rows = query_job.result()
+
+    for row in rows:
+        total_rows_gbq = row[0]
+
+    return total_rows_gbq
+
+def drop_staging_table(project_id, credentials):
+    client = bigquery.Client(project_id, credentials)
+
+    QUERY = (
+        'DROP TABLE`open-food-bgq.open_food.open_food_staging_table` '
+    )
+    query_job = client.query(QUERY)
+
+
 
 def main():
     # num_rows_to_extract = 100
@@ -153,12 +180,15 @@ def main():
         csv_file = 'en.openfoodfacts.org.products.csv.gz'
     elif sys.argv[1] == 'download-file':
         csv_file = url
-        
+
+    # Check URL is working fine.
     if check_url_response(url):
         logging.info("URL okay. Downloading CSV...")
     else:
         logging.critical("Open Food Facts URL not responding. Shutting down pipeline.")
-        sys.exit()   
+        sys.exit()
+
+    # Load and clean CSV file.   
     try:
         open_food_df = extract_transform_csv(csv_file, relevant_cols)
         logging.info("Finished extract and transform")
@@ -166,8 +196,13 @@ def main():
         logging.critical('File not found. Download file locally first.')
         sys.exit()
 
+    # Upload data to BigQuery.
     load_df_to_database(open_food_df, numeric_cols)
-    # TODO: Possible add SQL statement to get final rount in GBQ.
+
+    # Get row count from staging table in BigQuery.
+    total_rows_gbq = query_all_rows(PROJECT_ID, credentials)
+    logging.info(f'Total rows in BigQuery {total_rows_gbq:,}')
+
     logging.info("Finished")
 
 if __name__ == "__main__":
