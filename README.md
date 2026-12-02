@@ -57,6 +57,8 @@ pytest
 
 ### Change log:
 
+2/12/2026 - Added SQL queries for logging results from Google BigQuery after upload.
+
 1/12/2026 - Updated README with design decisions. 
 
 30/11/2026 - Added command-line argument code to use either local csv or from Open Food's link.
