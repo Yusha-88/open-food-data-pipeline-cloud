@@ -52,10 +52,11 @@ Google BigQuery (pandas_gbq, append mode)
 
 Unit tests cover the numeric coercion logic. Run with:
 
-```bash
 pytest
 
 ### Change log:
+
+3/12/2026 - Created functions to drop all null rows from staging table and upload to main table in BigQuery. 
 
 2/12/2026 - Added SQL queries for logging results from Google BigQuery after upload.
 

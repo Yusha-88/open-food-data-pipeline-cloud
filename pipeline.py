@@ -175,46 +175,78 @@ def count_null_rows(project_id, credentials):
 
     return total_null_rows_gbq
 
+def drop_null_rows(project_id, credentials):
+    client = bigquery.Client(project_id, credentials)
+
+    QUERY = (
+        'DELETE FROM `open-food-bgq.open_food.open_food_staging_table`'
+        'WHERE product_name IS NULL AND nutriscore_grade IS NULL ;'
+    )
+
+    query_job = client.query(QUERY)
+
+    return True
+
+def create_main_table(project_id, credentials):
+    client = bigquery.Client(project_id, credentials)
+
+    QUERY = (
+        'CREATE TABLE `open-food-bgq.open_food.open_food_table` AS SELECT * FROM `open-food-bgq.open_food.open_food_staging_table`;'
+    )
+
+    client.query(QUERY)
+
+    return True
+
+# TODO: Create index for Australian foods
+
 def main():
     # num_rows_to_extract = 1000000
     # check_headers(relevant_cols, url)
 
     # Command-line argument to use locally downloaded file or link from Open Food Facts. Download the file before using this function. 
-    if len(sys.argv) < 2:
-        logging.critical("Please use either 'local-file' or 'download-file' command-line arguments. Eg, 'python pipeline.py local-file'.")
-        sys.exit()
-    elif sys.argv[1] == 'local-file':
-        csv_file = 'en.openfoodfacts.org.products.csv.gz'
-    elif sys.argv[1] == 'download-file':
-        csv_file = url
+    # if len(sys.argv) < 2:
+    #     logging.critical("Please use either 'local-file' or 'download-file' command-line arguments. Eg, 'python pipeline.py local-file'.")
+    #     sys.exit()
+    # elif sys.argv[1] == 'local-file':
+    #     csv_file = 'en.openfoodfacts.org.products.csv.gz'
+    # elif sys.argv[1] == 'download-file':
+    #     csv_file = url
 
-    # Check URL is working fine.
-    if check_url_response(url):
-        logging.info("URL okay. Downloading CSV...")
-    else:
-        logging.critical("Open Food Facts URL not responding. Shutting down pipeline.")
-        sys.exit()
+    # # Check URL is working fine.
+    # if check_url_response(url):
+    #     logging.info("URL okay. Downloading CSV...")
+    # else:
+    #     logging.critical("Open Food Facts URL not responding. Shutting down pipeline.")
+    #     sys.exit()
 
-    # Load and clean CSV file.   
-    try:
-        open_food_df = extract_transform_csv(csv_file, relevant_cols)
-        logging.info("Finished extract and transform")
-    except FileNotFoundError:
-        logging.critical('File not found. Download file locally first.')
-        sys.exit()
+    # # Load and clean CSV file.   
+    # try:
+    #     open_food_df = extract_transform_csv(csv_file, relevant_cols)
+    #     logging.info("Finished extract and transform")
+    # except FileNotFoundError:
+    #     logging.critical('File not found. Download file locally first.')
+    #     sys.exit()
 
-    # Upload data to BigQuery.
-    load_df_to_database(open_food_df, numeric_cols)
+    # # Upload data to BigQuery.
+    # load_df_to_database(open_food_df, numeric_cols)
 
-    # Get row count from staging table in BigQuery.
-    total_rows_gbq = query_all_rows(PROJECT_ID, credentials)
-    logging.info(f'Total rows in BigQuery {total_rows_gbq:,}')
+    # # Get row count from staging table in BigQuery.
+    # total_rows_gbq = query_all_rows(PROJECT_ID, credentials)
+    # logging.info(f'Total rows in BigQuery {total_rows_gbq:,}')
 
     # Return all null rows
     total_null_rows_gbq = count_null_rows(PROJECT_ID, credentials)
-    logging.info(f'Total null rows in BigQuery {total_null_rows_gbq:,}')
+    logging.info(f'Total null rows to drop in BigQuery {total_null_rows_gbq:,}')
 
-    #TODO: User selected option to create staging table
+    # Drop null rows and re-count
+    if drop_null_rows(PROJECT_ID, credentials) and total_null_rows_gbq != 0:
+        logging.info(f'{total_null_rows_gbq} rows dropped')
+
+    # Moved cleaned data to main table
+    if create_main_table(PROJECT_ID, credentials):
+        logging.info('Main table created in BigQuery.')
+
 
     logging.info("Finished")
 
