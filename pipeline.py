@@ -209,11 +209,13 @@ def drop_all_tables(project_id, credentials):
     )
 
     QUERY_2 = (
-        'DROP TABLE IF EXISTS`open-food-bgq.open_food.open_food_staging_table`'
+        'DROP TABLE IF EXISTS`open-food-bgq.open_food.open_food_table`'
     )
 
     logging.info(client.query(QUERY_1).result)
     logging.info(client.query(QUERY_2).result)
+
+    # For error checking: See if the results return an _EmptyRowIterator instance 
 
 # TODO: Create index for Australian foods
 
