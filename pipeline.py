@@ -158,6 +158,7 @@ def query_all_rows(project_id, credentials):
 
     return total_rows_gbq
 
+
 def count_null_rows(project_id, credentials):
     client = bigquery.Client(project_id, credentials)
 
@@ -175,6 +176,7 @@ def count_null_rows(project_id, credentials):
 
     return total_null_rows_gbq
 
+# TODO: Add error checking
 def drop_null_rows(project_id, credentials):
     client = bigquery.Client(project_id, credentials)
 
@@ -187,6 +189,7 @@ def drop_null_rows(project_id, credentials):
 
     return True
 
+# TODO Add error checking
 def create_main_table(project_id, credentials):
     client = bigquery.Client(project_id, credentials)
 
@@ -198,6 +201,20 @@ def create_main_table(project_id, credentials):
 
     return True
 
+def drop_all_tables(project_id, credentials):
+    client = bigquery.Client(project_id, credentials)
+
+    QUERY_1 = (
+        'DROP TABLE IF EXISTS `open-food-bgq.open_food.open_food_staging_table`'
+    )
+
+    QUERY_2 = (
+        'DROP TABLE IF EXISTS`open-food-bgq.open_food.open_food_staging_table`'
+    )
+
+    logging.info(client.query(QUERY_1).result)
+    logging.info(client.query(QUERY_2).result)
+
 # TODO: Create index for Australian foods
 
 def main():
@@ -205,35 +222,38 @@ def main():
     # check_headers(relevant_cols, url)
 
     # Command-line argument to use locally downloaded file or link from Open Food Facts. Download the file before using this function. 
-    # if len(sys.argv) < 2:
-    #     logging.critical("Please use either 'local-file' or 'download-file' command-line arguments. Eg, 'python pipeline.py local-file'.")
-    #     sys.exit()
-    # elif sys.argv[1] == 'local-file':
-    #     csv_file = 'en.openfoodfacts.org.products.csv.gz'
-    # elif sys.argv[1] == 'download-file':
-    #     csv_file = url
+    if len(sys.argv) < 2:
+        logging.critical("Please use either 'local-file' or 'download-file' command-line arguments. Eg, 'python pipeline.py local-file'.")
+        sys.exit()
+    elif sys.argv[1] == 'local-file':
+        csv_file = 'en.openfoodfacts.org.products.csv.gz'
+    elif sys.argv[1] == 'download-file':
+        csv_file = url
 
-    # # Check URL is working fine.
-    # if check_url_response(url):
-    #     logging.info("URL okay. Downloading CSV...")
-    # else:
-    #     logging.critical("Open Food Facts URL not responding. Shutting down pipeline.")
-    #     sys.exit()
+    # Check URL is working fine.
+    if check_url_response(url):
+        logging.info("URL okay. Downloading CSV...")
+    else:
+        logging.critical("Open Food Facts URL not responding. Shutting down pipeline.")
+        sys.exit()
 
-    # # Load and clean CSV file.   
-    # try:
-    #     open_food_df = extract_transform_csv(csv_file, relevant_cols)
-    #     logging.info("Finished extract and transform")
-    # except FileNotFoundError:
-    #     logging.critical('File not found. Download file locally first.')
-    #     sys.exit()
+    # Drop existing tables in BigQuery
+    drop_all_tables(PROJECT_ID, credentials)
 
-    # # Upload data to BigQuery.
-    # load_df_to_database(open_food_df, numeric_cols)
+    # Load and clean CSV file.   
+    try:
+        open_food_df = extract_transform_csv(csv_file, relevant_cols)
+        logging.info("Finished extract and transform")
+    except FileNotFoundError:
+        logging.critical('File not found. Download file locally first.')
+        sys.exit()
 
-    # # Get row count from staging table in BigQuery.
-    # total_rows_gbq = query_all_rows(PROJECT_ID, credentials)
-    # logging.info(f'Total rows in BigQuery {total_rows_gbq:,}')
+    # Upload data to BigQuery.
+    load_df_to_database(open_food_df, numeric_cols)
+
+    # Get row count from staging table in BigQuery.
+    total_rows_gbq = query_all_rows(PROJECT_ID, credentials)
+    logging.info(f'Total rows in BigQuery {total_rows_gbq:,}')
 
     # Return all null rows
     total_null_rows_gbq = count_null_rows(PROJECT_ID, credentials)
